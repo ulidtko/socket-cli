@@ -1,5 +1,9 @@
 {
   "api": {
+    "organization:alert": {
+      "quota": 1,
+      "permissions": ["alerts:list"]
+    },
     "analytics": {
       "quota": 1,
       "permissions": ["report:write"]

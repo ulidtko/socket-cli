@@ -25,6 +25,7 @@ describe('socket org', async () => {
             $ socket org <command>
 
           Commands
+            alert                       View an organization alert
             deps                        Find dependencies in your org
             list                        List organizations associated with the Socket API token
             policy                      Organization policy details

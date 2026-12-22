@@ -1136,6 +1136,36 @@ describe('Socket API query and write results', () => {
     })
   })
 
+  it('uses an absolute URL unchanged for a JSON query', async () => {
+    stubHttpsResponse({ body: '{"id":"SOCKET-EXAMPLE-123"}' })
+    const { queryApiSafeJson } = await import('../../../../src/utils/api.mts')
+
+    await expect(
+      queryApiSafeJson(
+        'https://api.socket.dev/v1/orgs/example/alerts/SOCKET-EXAMPLE-123',
+      ),
+    ).resolves.toEqual({ ok: true, data: { id: 'SOCKET-EXAMPLE-123' } })
+
+    expect(mockHttpsRequest.mock.calls[0]?.[0]).toBe(
+      'https://api.socket.dev/v1/orgs/example/alerts/SOCKET-EXAMPLE-123',
+    )
+  })
+
+  it('uses bearer authentication when requested for a JSON query', async () => {
+    stubHttpsResponse({ body: '{"id":"SOCKET-EXAMPLE-123"}' })
+    const { queryApiSafeJson } = await import('../../../../src/utils/api.mts')
+
+    await expect(
+      queryApiSafeJson('alerts/SOCKET-EXAMPLE-123', '', undefined, {
+        authorization: 'bearer',
+      }),
+    ).resolves.toEqual({ ok: true, data: { id: 'SOCKET-EXAMPLE-123' } })
+
+    expect(mockHttpsRequest.mock.calls[0]?.[1].headers.Authorization).toBe(
+      'Bearer test-api-token',
+    )
+  })
+
   it('passes through authentication errors when a JSON query cannot resolve a token', async () => {
     mockResolveDefaultApiToken.mockRejectedValueOnce(new Error('token expired'))
     const { queryApiSafeJson } = await import('../../../../src/utils/api.mts')

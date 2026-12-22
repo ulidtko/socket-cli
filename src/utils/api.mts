@@ -654,17 +654,23 @@ export async function handleApiCallNoSpinner<R extends SocketSdkReturnedResult>(
 async function queryApi(
   path: string,
   apiToken: string,
+  authorization: 'basic' | 'bearer',
   signal?: AbortSignal | undefined,
 ) {
   const baseUrl = getDefaultApiBaseUrl()
-  const url = `${baseUrl}${baseUrl.endsWith('/') ? '' : '/'}${path}`
+  const url = /^https?:\/\//.test(path)
+    ? path
+    : `${baseUrl}${baseUrl.endsWith('/') ? '' : '/'}${path}`
   const timeout = resolveConfiguredSocketApiTimeout()
   const result = await apiFetch(url, {
     method: 'GET',
     signal,
     timeout,
     headers: {
-      Authorization: `Basic ${btoa(`${apiToken}:`)}`,
+      Authorization:
+        authorization === 'bearer'
+          ? `Bearer ${apiToken}`
+          : `Basic ${btoa(`${apiToken}:`)}`,
       'User-Agent': getCliUserAgent(),
     },
   })
@@ -674,6 +680,10 @@ async function queryApi(
 export type ApiTextResult = {
   status: number
   text: string
+}
+
+export type QueryApiOptions = {
+  authorization?: 'basic' | 'bearer' | undefined
 }
 
 /**
@@ -687,6 +697,7 @@ export async function queryApiSafeTextWithStatus(
   description?: string | undefined,
   commandPath?: string | undefined,
   signal?: AbortSignal | undefined,
+  options?: QueryApiOptions | undefined,
 ): Promise<CResult<ApiTextResult>> {
   let apiToken: string | undefined
   try {
@@ -719,7 +730,12 @@ export async function queryApiSafeTextWithStatus(
   let result
   const startTime = Date.now()
   try {
-    result = await queryApi(path, apiToken, signal)
+    result = await queryApi(
+      path,
+      apiToken,
+      options?.authorization ?? 'basic',
+      signal,
+    )
     const duration = Date.now() - startTime
     debugApiResponse(
       'GET',
@@ -808,11 +824,14 @@ export async function queryApiSafeText(
   path: string,
   description?: string | undefined,
   commandPath?: string | undefined,
+  options?: QueryApiOptions | undefined,
 ): Promise<CResult<string>> {
   const result = await queryApiSafeTextWithStatus(
     path,
     description,
     commandPath,
+    undefined,
+    options,
   )
   return result.ok ? { ok: true, data: result.data.text } : result
 }
@@ -823,8 +842,10 @@ export async function queryApiSafeText(
 export async function queryApiSafeJson<T>(
   path: string,
   description = '',
+  commandPath?: string | undefined,
+  options?: QueryApiOptions | undefined,
 ): Promise<CResult<T>> {
-  const result = await queryApiSafeText(path, description)
+  const result = await queryApiSafeText(path, description, commandPath, options)
 
   if (!result.ok) {
     return result

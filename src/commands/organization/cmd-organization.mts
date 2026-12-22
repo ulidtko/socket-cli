@@ -1,3 +1,4 @@
+import { cmdOrganizationAlert } from './cmd-organization-alert.mts'
 import { cmdOrganizationDependencies } from './cmd-organization-dependencies.mts'
 import { cmdOrganizationList } from './cmd-organization-list.mts'
 import { cmdOrganizationPolicyLicense } from './cmd-organization-policy-license.mts'
@@ -20,6 +21,7 @@ export const cmdOrganization: CliSubcommand = {
         name: `${parentName} org`,
         importMeta,
         subcommands: {
+          alert: cmdOrganizationAlert,
           deps: cmdOrganizationDependencies,
           list: cmdOrganizationList,
           quota: cmdOrganizationQuota,
